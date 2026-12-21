@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/services/api_service.dart';
+import 'package:flutter_application_1/services/auth_services.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,9 +14,6 @@ class MyDrawer extends StatelessWidget {
   static const Color sky = Color(0xFF38BDF8);
   static const Color greyText = Color(0xFF667085);
   static const Color fieldGrey = Color(0xFFF2F4F9); // same as login text fields
-
-  final String imageUrl =
-      "https://i.pinimg.com/236x/8c/a8/35/8ca835118467e30894cc98745365085f.jpg";
 
   // Close the drawer first, then open the page.
   void go(BuildContext context, String route) {
@@ -112,7 +111,7 @@ class MyDrawer extends StatelessWidget {
                       ),
                       child: ClipOval(
                         child: Image.network(
-                          imageUrl,
+                          (ApiService.instance.user?['photo'] as String?) ?? '',
                           width: 68,
                           height: 68,
                           fit: BoxFit.cover,
@@ -130,21 +129,29 @@ class MyDrawer extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      "Neel Bhavsar",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: GoogleFonts.lato().fontFamily,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      "neel@gmail.com",
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 13,
+                    ValueListenableBuilder<Map<String, dynamic>?>(
+                      valueListenable: ApiService.instance.userNotifier,
+                      builder: (context, user, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            (user?['name'] as String?) ?? "Guest",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: GoogleFonts.lato().fontFamily,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            (user?['email'] as String?) ?? "",
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.8),
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -211,7 +218,7 @@ class MyDrawer extends StatelessWidget {
                           menuItem(
                             icon: Icons.person_outline,
                             title: "My Profile",
-                            onTap: () => soon(context, "My Profile"),
+                            onTap: () => go(context, MyRoutes.profileRoute),
                           ),
                           menuItem(
                             icon: Icons.settings_outlined,
@@ -239,11 +246,19 @@ class MyDrawer extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(16),
-                          onTap: () => Navigator.pushNamedAndRemoveUntil(
-                            context,
-                            MyRoutes.loginRoute,
-                            (route) => false,
-                          ),
+                          onTap: () async {
+                            await ApiService.instance.logout();
+                            CartStore.instance.clearCart();
+                            try {
+                              await AuthService().signOut();
+                            } catch (_) {}
+                            if (!context.mounted) return;
+                            Navigator.pushNamedAndRemoveUntil(
+                              context,
+                              MyRoutes.loginRoute,
+                              (route) => false,
+                            );
+                          },
                           child: Container(
                             height: 54,
                             alignment: Alignment.center,

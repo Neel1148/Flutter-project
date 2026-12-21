@@ -5,6 +5,22 @@ class ProductColor {
   final String name;
   final Color color;
   const ProductColor(this.name, this.color);
+
+  factory ProductColor.fromJson(Map<String, dynamic> j) => ProductColor(
+    (j['name'] as String?) ?? '',
+    _parseHexColor((j['hex'] as String?) ?? '#2563EB'),
+  );
+}
+
+Color _parseHexColor(String hex) {
+  final cleaned = hex.trim().replaceFirst('#', '');
+  if (cleaned.length == 6) {
+    return Color(int.parse('FF$cleaned', radix: 16));
+  }
+  if (cleaned.length == 8) {
+    return Color(int.parse(cleaned, radix: 16));
+  }
+  return const Color(0xFF2563EB);
 }
 
 /// A product category such as "Laptops".
@@ -52,6 +68,24 @@ class Product {
   /// Price after discount, rounded to a whole rupee.
   double get discountedPrice =>
       (price * (100 - discountPercent) / 100).roundToDouble();
+
+  factory Product.fromJson(Map<String, dynamic> j) => Product(
+    id: (j['id'] as num).toInt(),
+    name: (j['name'] as String?) ?? '',
+    brand: (j['brand'] as String?) ?? '',
+    category: (j['category'] as String?) ?? '',
+    price: (j['price'] as num).toDouble(),
+    discountPercent: ((j['discount_percent'] as num?) ?? 0).toInt(),
+    rating: ((j['rating'] as num?) ?? 0).toDouble(),
+    reviews: ((j['reviews'] as num?) ?? 0).toInt(),
+    imageUrl: (j['image_url'] as String?) ?? '',
+    description: (j['description'] as String?) ?? '',
+    colors: (j['colors'] as List? ?? const [])
+        .map((c) => ProductColor.fromJson(Map<String, dynamic>.from(c as Map)))
+        .toList(),
+    isFeatured: j['is_featured'] == true || j['is_featured'] == 1,
+    isBestSeller: j['is_best_seller'] == true || j['is_best_seller'] == 1,
+  );
 }
 
 /// Formats a number like 119999 as "₹1,19,999" (Indian grouping).

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/models/product.dart';
+import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
 
@@ -344,8 +345,29 @@ class CartPage extends StatelessWidget {
   }
 
   // Creates the order, then shows a success dialog.
-  void checkout(BuildContext context) {
-    final order = CartStore.instance.placeOrder();
+  Future<void> checkout(BuildContext context) async {
+    final Order order;
+    try {
+      order = await CartStore.instance.placeOrder();
+    } on ApiException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text("Could not place order. Please try again."),
+          ),
+        );
+      return;
+    }
+
+    if (!context.mounted) return;
     showDialog(
       context: context,
       barrierDismissible: false,
