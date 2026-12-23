@@ -11,6 +11,8 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
     $routes->post('auth/login', 'Auth::login');
     $routes->post('auth/google', 'Auth::google');
     $routes->post('auth/logout', 'Auth::logout');
+    $routes->post('auth/forgot-password', 'Auth::forgotPassword');
+    $routes->post('auth/reset-password', 'Auth::resetPassword');
 
     $routes->get('categories', 'Catalog::categories');
     $routes->get('products', 'Catalog::products');

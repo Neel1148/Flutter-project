@@ -140,9 +140,36 @@ class ApiService {
       };
     }
 
+    // If initial discovery is still in flight (or we haven't fetched a live
+    // origin yet), resolve it before sending so we don't wait on a stale fallback.
+    if (ApiConfig.apiOrigin.trim().isEmpty &&
+        ApiConfig.discoveryUrl.isNotEmpty &&
+        (ApiConfig.liveOrigin == null || _refreshingTunnel != null)) {
+      await refreshServerOrigin();
+    }
+
+    bool isDeadTunnelResponse(http.Response r) {
+      if (r.statusCode != 404 && r.statusCode < 500) {
+        return false;
+      }
+      try {
+        final decoded = jsonDecode(r.body);
+        return decoded is! Map;
+      } catch (_) {
+        // Pinggy returns an HTML error page when a tunnel is dead/expired.
+        return true;
+      }
+    }
+
     http.Response res;
     try {
       res = await execute().timeout(const Duration(seconds: 15));
+      if (isDeadTunnelResponse(res)) {
+        final updated = await refreshServerOrigin();
+        if (updated) {
+          res = await execute().timeout(const Duration(seconds: 15));
+        }
+      }
     } catch (firstErr) {
       // If the tunnel expired, pull the newest URL from Firebase Hosting and retry once.
       final updated = await refreshServerOrigin();
@@ -150,7 +177,7 @@ class ApiService {
         try {
           res = await execute().timeout(const Duration(seconds: 15));
         } on TimeoutException {
-          throw ApiException('Server is taking too long to respond.');
+          throw ApiException('The server is taking too long to respond.');
         } catch (_) {
           throw ApiException('Cannot reach the server. Is the API running?');
         }
@@ -242,6 +269,21 @@ class ApiService {
     } catch (_) {}
     await _setToken(null);
   }
+
+  Future<void> forgotPassword(String email) => _send(
+    'POST',
+    '/auth/forgot-password',
+    auth: false,
+    body: {'email': email},
+  );
+
+  Future<void> resetPassword(String email, String code, String password) =>
+      _send(
+        'POST',
+        '/auth/reset-password',
+        auth: false,
+        body: {'email': email, 'code': code, 'password': password},
+      );
 
   // ---------------- profile ----------------
   Future<Map<String, dynamic>> getProfile() async {

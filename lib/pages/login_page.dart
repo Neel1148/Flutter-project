@@ -481,6 +481,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/services/auth_services.dart';
 import 'package:flutter_application_1/utils/routes.dart';
+import 'package:flutter_application_1/widgets/password_dialog.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class LoginPage extends StatefulWidget {
@@ -572,38 +573,13 @@ class _LoginPageState extends State<LoginPage> {
         changeButton = false;
       });
       showMessage(e.message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        changeButton = false;
+      });
+      showMessage('Login failed: $e');
     }
-  }
-
-  void forgotPassword(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text("Reset password"),
-        content: const TextField(
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(
-            hintText: "Enter your email",
-            prefixIcon: Icon(Icons.email_outlined),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text("Cancel"),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Reset link sent (demo)")),
-              );
-            },
-            child: const Text("Send link"),
-          ),
-        ],
-      ),
-    );
   }
 
   // Same rounded look for both text fields.
@@ -828,7 +804,7 @@ class _LoginPageState extends State<LoginPage> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () => forgotPassword(context),
+                            onPressed: () => showForgotPassword(context),
                             child: const Text("Forgot Password?"),
                           ),
                         ),

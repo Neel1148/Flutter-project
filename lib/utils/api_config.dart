@@ -3,12 +3,20 @@ import 'package:flutter/foundation.dart';
 /// Where the CodeIgniter API lives.
 ///
 ///  * Auto-discovery: fetches the active tunnel URL from [discoveryUrl]
-///    (published automatically by `technova_api/start_tunnel.ps1`).
+///    (published automatically by `technova_api/start_api_tunnel.ps1`).
+///  * Optional override: pass `--dart-define=API_ORIGIN=http://...` at build time.
 ///  * Fallback [tunnelUrl] -> used if [discoveryUrl] hasn't loaded yet.
 ///  * Same Wi-Fi -> set [discoveryUrl] and [tunnelUrl] to null, [lanIp] to PC Wi-Fi IP.
 ///  * Emulator / desktop -> set [discoveryUrl], [tunnelUrl], and [lanIp] to null.
 class ApiConfig {
   static const int port = 8080;
+
+  /// Optional build-time override (`--dart-define=API_ORIGIN=...`).
+  /// Keep defaultValue empty so phones on other networks use auto-discovery.
+  static const String apiOrigin = String.fromEnvironment(
+    'API_ORIGIN',
+    defaultValue: '',
+  );
 
   /// Fixed Firebase Hosting JSON that always holds the latest Pinggy URL.
   static const String discoveryUrl =
@@ -16,8 +24,7 @@ class ApiConfig {
 
   /// Fallback tunnel origin (without trailing `/api`) if offline on first boot.
   static const String? tunnelUrl =
-      'https://bgmrd-110-225-253-160.run.pinggy-free.link';
-
+      'https://mfooc-110-225-253-160.run.pinggy-free.link';
   static const String? lanIp = null;
 
   static String? _liveOrigin;
@@ -42,6 +49,9 @@ class ApiConfig {
   }
 
   static String get baseUrl {
+    if (apiOrigin.trim().isNotEmpty) {
+      return '${normalizeOrigin(apiOrigin)}/api';
+    }
     if (_liveOrigin != null) {
       return '$_liveOrigin/api';
     }
