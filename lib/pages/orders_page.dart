@@ -36,6 +36,14 @@ class OrdersPage extends StatelessWidget {
     return 0;
   }
 
+  // Shipped after 5 sec, Delivered after 10 sec
+  String liveStatus(Order order) {
+    final seconds = DateTime.now().difference(order.date).inSeconds;
+    if (order.status == "Delivered" || seconds >= 10) return "Delivered";
+    if (order.status == "Shipped" || seconds >= 5) return "Shipped";
+    return order.status;
+  }
+
   Color statusColor(String status) {
     if (status == "Delivered") return const Color(0xFF2E9E6B);
     if (status == "Shipped") return blue;
@@ -113,8 +121,13 @@ class OrdersPage extends StatelessWidget {
                                 itemCount: orders.length,
                                 separatorBuilder: (context, i) =>
                                     const SizedBox(height: 14),
-                                itemBuilder: (context, i) =>
-                                    orderCard(context, orders[i]),
+                                itemBuilder: (context, i) => StreamBuilder(
+                                  stream: Stream.periodic(
+                                    const Duration(seconds: 1),
+                                  ),
+                                  builder: (context, _) =>
+                                      orderCard(context, orders[i]),
+                                ),
                               ),
                             ),
                           ),
@@ -170,7 +183,8 @@ class OrdersPage extends StatelessWidget {
   }
 
   Widget orderCard(BuildContext context, Order order) {
-    final color = statusColor(order.status);
+    final status = liveStatus(order);
+    final color = statusColor(status);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -220,7 +234,7 @@ class OrdersPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  order.status,
+                  status,
                   style: TextStyle(
                     color: color,
                     fontWeight: FontWeight.w700,
@@ -231,7 +245,7 @@ class OrdersPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          tracker(order.status),
+          tracker(status),
           const Divider(height: 28),
           // Items
           for (final item in order.items)
@@ -309,9 +323,7 @@ class OrdersPage extends StatelessWidget {
                   () => ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(
-                      SnackBar(
-                        content: Text("Order #${order.id} is ${order.status}"),
-                      ),
+                      SnackBar(content: Text("Order #${order.id} is $status")),
                     ),
                 ),
               ),
@@ -350,23 +362,34 @@ class OrdersPage extends StatelessWidget {
   Widget tracker(String status) {
     final current = stepOf(status);
     final color = statusColor(status);
+    const grey = Color(0xFFE4E7EC);
+    const time = Duration(milliseconds: 700);
     final children = <Widget>[];
+
     for (var i = 0; i < steps.length; i++) {
       final done = i <= current;
       children.add(
         Column(
           children: [
-            Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: done ? color : const Color(0xFFE4E7EC),
-              ),
-              child: Icon(
-                done ? Icons.check : Icons.circle,
-                size: done ? 14 : 6,
-                color: done ? Colors.white : Colors.white,
+            TweenAnimationBuilder<double>(
+              key: ValueKey(done), // replays the pop when a step completes
+              tween: Tween(begin: done ? 0.3 : 1.0, end: 1.0),
+              duration: time,
+              curve: Curves.elasticOut,
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: done ? color : grey,
+                ),
+                child: Icon(
+                  done ? Icons.check : Icons.circle,
+                  size: done ? 14 : 6,
+                  color: Colors.white,
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -381,15 +404,21 @@ class OrdersPage extends StatelessWidget {
           ],
         ),
       );
+
       if (i < steps.length - 1) {
         children.add(
           Expanded(
-            child: Container(
-              height: 3,
-              margin: const EdgeInsets.only(bottom: 18, left: 4, right: 4),
-              decoration: BoxDecoration(
-                color: i < current ? color : const Color(0xFFE4E7EC),
-                borderRadius: BorderRadius.circular(2),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 18, left: 4, right: 4),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: i < current ? 1.0 : 0.0),
+                duration: time,
+                builder: (context, value, _) => LinearProgressIndicator(
+                  value: value,
+                  minHeight: 3,
+                  color: color,
+                  backgroundColor: grey,
+                ),
               ),
             ),
           ),
