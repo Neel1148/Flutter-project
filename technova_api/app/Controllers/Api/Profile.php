@@ -53,4 +53,58 @@ class Profile extends BaseApi
 
         return $this->success(UserModel::publicData($users->find($this->userId())), 'Profile updated');
     }
+
+    /** POST /api/profile/photo  (multipart field: photo) */
+    public function uploadPhoto()
+    {
+        $file = $this->request->getFile('photo');
+        if (! $file || ! $file->isValid()) {
+            return $this->error('Please select a valid image file.', 422);
+        }
+
+        $rules = [
+            'photo' => 'uploaded[photo]|is_image[photo]|max_size[photo,5120]|ext_in[photo,jpg,jpeg,png,webp]',
+        ];
+        if (! $this->validate($rules)) {
+            return $this->error('Only JPG, PNG, or WEBP images up to 5 MB are allowed.', 422, $this->validator->getErrors());
+        }
+
+        $dir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'avatars';
+        if (! is_dir($dir) && ! mkdir($dir, 0775, true) && ! is_dir($dir)) {
+            return $this->error('Could not prepare upload directory.', 500);
+        }
+
+        $ext     = strtolower($file->guessExtension() ?: $file->getExtension() ?: 'jpg');
+        $newName = 'u' . $this->userId() . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        $file->move($dir, $newName);
+
+        $this->deleteLocalAvatar((string) ($this->user()['photo'] ?? ''));
+
+        $users = new UserModel();
+        $users->update($this->userId(), ['photo' => '/uploads/avatars/' . $newName]);
+
+        return $this->success(UserModel::publicData($users->find($this->userId())), 'Profile photo updated');
+    }
+
+    /** DELETE /api/profile/photo */
+    public function removePhoto()
+    {
+        $this->deleteLocalAvatar((string) ($this->user()['photo'] ?? ''));
+
+        $users = new UserModel();
+        $users->update($this->userId(), ['photo' => null]);
+
+        return $this->success(UserModel::publicData($users->find($this->userId())), 'Profile photo removed');
+    }
+
+    private function deleteLocalAvatar(string $photo): void
+    {
+        if (! str_starts_with($photo, '/uploads/avatars/')) {
+            return;
+        }
+        $path = FCPATH . ltrim(str_replace('/', DIRECTORY_SEPARATOR, $photo), DIRECTORY_SEPARATOR);
+        if (is_file($path)) {
+            @unlink($path);
+        }
+    }
 }

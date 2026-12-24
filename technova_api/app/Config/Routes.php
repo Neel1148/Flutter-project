@@ -22,6 +22,8 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
     $routes->group('', ['filter' => 'apiauth'], static function (RouteCollection $routes) {
         $routes->get('profile', 'Profile::show');
         $routes->put('profile', 'Profile::update');
+        $routes->post('profile/photo', 'Profile::uploadPhoto');
+        $routes->delete('profile/photo', 'Profile::removePhoto');
 
         $routes->get('cart', 'Cart::index');
         $routes->post('cart', 'Cart::add');
@@ -31,6 +33,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
 
         $routes->get('orders', 'Orders::index');
         $routes->post('orders', 'Orders::create');
+        $routes->post('payments/create', 'Payments::create');
 
         $routes->get('wishlist', 'Wishlist::index');
         $routes->post('wishlist/(:num)', 'Wishlist::toggle/$1');

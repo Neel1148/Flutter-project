@@ -88,29 +88,66 @@ class ApiService {
   }
 
   Future<bool> _fetchAndSaveOrigin() async {
-    final url = ApiConfig.discoveryUrl;
-    if (url.isEmpty) return false;
-    try {
-      final uri = Uri.parse(url).replace(
-        queryParameters: {'t': DateTime.now().millisecondsSinceEpoch.toString()},
-      );
-      final res = await http
-          .get(uri, headers: {'Accept': 'application/json', 'Cache-Control': 'no-cache'})
-          .timeout(const Duration(seconds: 6));
-      if (res.statusCode != 200) return false;
-      final decoded = jsonDecode(res.body);
-      if (decoded is! Map) return false;
-      final next = ApiConfig.normalizeOrigin(decoded['tunnelUrl'] as String?);
-      if (next.isEmpty) return false;
+    // On Android Emulator, 10.0.2.2 reaches the host PC directly without
+    // routing through the Pinggy tunnel. Probe it in parallel with remote
+    // discovery so physical devices on other networks incur zero extra delay.
+    final emulatorFuture =
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+        ? () async {
+            final localOrigin = 'http://10.0.2.2:${ApiConfig.port}';
+            try {
+              final res = await http
+                  .get(Uri.parse('$localOrigin/api/categories'))
+                  .timeout(const Duration(milliseconds: 800));
+              if (res.statusCode == 200) return localOrigin;
+            } catch (_) {}
+            return null;
+          }()
+        : Future<String?>.value(null);
 
-      final changed = ApiConfig.liveOrigin != next;
-      ApiConfig.setLiveOrigin(next);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_originKey, next);
-      return changed;
-    } catch (_) {
-      return false;
+    final url = ApiConfig.discoveryUrl;
+    Future<String?> remoteFuture() async {
+      if (url.isEmpty) return null;
+      try {
+        final uri = Uri.parse(url).replace(
+          queryParameters: {
+            't': DateTime.now().millisecondsSinceEpoch.toString(),
+          },
+        );
+        final res = await http
+            .get(
+              uri,
+              headers: {
+                'Accept': 'application/json',
+                'Cache-Control': 'no-cache',
+              },
+            )
+            .timeout(const Duration(seconds: 6));
+        if (res.statusCode != 200) return null;
+        final decoded = jsonDecode(res.body);
+        if (decoded is! Map) return null;
+        final next = ApiConfig.normalizeOrigin(decoded['tunnelUrl'] as String?);
+        return next.isEmpty ? null : next;
+      } catch (_) {
+        return null;
+      }
     }
+
+    final localOrigin = await emulatorFuture;
+    if (localOrigin != null) {
+      final changed = ApiConfig.liveOrigin != localOrigin;
+      ApiConfig.setLiveOrigin(localOrigin);
+      return changed;
+    }
+
+    final next = await remoteFuture();
+    if (next == null) return false;
+
+    final changed = ApiConfig.liveOrigin != next;
+    ApiConfig.setLiveOrigin(next);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_originKey, next);
+    return changed;
   }
 
   // ---------------- core request ----------------
@@ -120,6 +157,7 @@ class ApiService {
     Map<String, dynamic>? body,
     Map<String, String>? query,
     bool auth = true,
+    Duration timeout = const Duration(seconds: 25),
   }) async {
     Future<http.Response> execute() {
       var uri = Uri.parse('${ApiConfig.baseUrl}$path');
@@ -163,11 +201,11 @@ class ApiService {
 
     http.Response res;
     try {
-      res = await execute().timeout(const Duration(seconds: 15));
+      res = await execute().timeout(timeout);
       if (isDeadTunnelResponse(res)) {
         final updated = await refreshServerOrigin();
         if (updated) {
-          res = await execute().timeout(const Duration(seconds: 15));
+          res = await execute().timeout(timeout);
         }
       }
     } catch (firstErr) {
@@ -175,7 +213,7 @@ class ApiService {
       final updated = await refreshServerOrigin();
       if (updated) {
         try {
-          res = await execute().timeout(const Duration(seconds: 15));
+          res = await execute().timeout(timeout);
         } on TimeoutException {
           throw ApiException('The server is taking too long to respond.');
         } catch (_) {
@@ -205,8 +243,9 @@ class ApiService {
         (json['message'] as String?) ??
         'Something went wrong (${res.statusCode})';
     final errors = json['errors'];
-    if (errors is Map && errors.isNotEmpty)
+    if (errors is Map && errors.isNotEmpty) {
       message = errors.values.first.toString();
+    }
     throw ApiException(message, statusCode: res.statusCode);
   }
 
@@ -308,14 +347,84 @@ class ApiService {
     final data = await _send(
       'PUT',
       '/profile',
-      body: {
-        'name': name,
-        'email': email,
-        'phone': phone,
-        if (address != null) 'address': address,
-      },
+      body: {'name': name, 'email': email, 'phone': phone, 'address': ?address},
     );
     final u = _map(data);
+    await _setUser(u);
+    return u;
+  }
+
+  Future<Map<String, dynamic>> uploadProfilePhoto(
+    Uint8List bytes,
+    String filename,
+  ) async {
+    if (ApiConfig.apiOrigin.trim().isEmpty &&
+        ApiConfig.discoveryUrl.isNotEmpty &&
+        (ApiConfig.liveOrigin == null || _refreshingTunnel != null)) {
+      await refreshServerOrigin();
+    }
+
+    Future<http.Response> sendMultipart() async {
+      final uri = Uri.parse('${ApiConfig.baseUrl}/profile/photo');
+      final req = http.MultipartRequest('POST', uri)
+        ..headers['Accept'] = 'application/json';
+      if (_token != null) {
+        req.headers['Authorization'] = 'Bearer $_token';
+      }
+      req.files.add(
+        http.MultipartFile.fromBytes(
+          'photo',
+          bytes,
+          filename: filename.isEmpty ? 'avatar.jpg' : filename,
+        ),
+      );
+      final streamed = await req.send().timeout(const Duration(seconds: 25));
+      return http.Response.fromStream(streamed);
+    }
+
+    http.Response res;
+    try {
+      res = await sendMultipart();
+    } catch (firstErr) {
+      final updated = await refreshServerOrigin();
+      if (updated) {
+        try {
+          res = await sendMultipart();
+        } on TimeoutException {
+          throw ApiException('The server is taking too long to respond.');
+        } catch (_) {
+          throw ApiException('Cannot reach the server. Is the API running?');
+        }
+      } else if (firstErr is TimeoutException) {
+        throw ApiException('The server is taking too long to respond.');
+      } else {
+        throw ApiException('Cannot reach the server. Is the API running?');
+      }
+    }
+
+    var json = <String, dynamic>{};
+    if (res.body.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) json = decoded;
+      } catch (_) {}
+    }
+
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      final u = _map(json['data']);
+      await _setUser(u);
+      return u;
+    }
+
+    if (res.statusCode == 401) await _setToken(null);
+    throw ApiException(
+      (json['message'] as String?) ?? 'Upload failed (${res.statusCode})',
+      statusCode: res.statusCode,
+    );
+  }
+
+  Future<Map<String, dynamic>> removeProfilePhoto() async {
+    final u = _map(await _send('DELETE', '/profile/photo'));
     await _setUser(u);
     return u;
   }
@@ -331,7 +440,7 @@ class ApiService {
           '/products',
           auth: false,
           query: {
-            if (category != null) 'category': category,
+            'category': ?category,
             if (query != null && query.isNotEmpty) 'q': query,
           },
         ),
@@ -357,8 +466,23 @@ class ApiService {
   Future<void> clearCart() => _send('DELETE', '/cart');
 
   // ---------------- orders ----------------
-  Future<Map<String, dynamic>> placeOrder() async =>
-      _map(await _send('POST', '/orders'));
+  Future<Map<String, dynamic>> createPayment() async => _map(
+    await _send(
+      'POST',
+      '/payments/create',
+      timeout: const Duration(seconds: 30),
+    ),
+  );
+
+  Future<Map<String, dynamic>> placeOrder(Map<String, dynamic> payment) async =>
+      _map(
+        await _send(
+          'POST',
+          '/orders',
+          body: payment,
+          timeout: const Duration(seconds: 30),
+        ),
+      );
 
   Future<List<dynamic>> getOrders() async =>
       _list(await _send('GET', '/orders'));

@@ -1,10 +1,13 @@
+import 'package:flutter_application_1/widgets/address_map_picker.dart';
 import 'package:flutter_application_1/widgets/password_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/services/auth_services.dart';
+import 'package:flutter_application_1/utils/api_config.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -31,6 +34,7 @@ class _ProfilePageState extends State<ProfilePage> {
   int cartCount = 0;
 
   bool loading = true;
+  bool uploadingPhoto = false;
   String? loadError;
 
   @override
@@ -110,6 +114,144 @@ class _ProfilePageState extends State<ProfilePage> {
       ..showSnackBar(SnackBar(content: Text("$title - coming soon")));
   }
 
+  Future<void> _pickAndUploadPhoto() async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: blue),
+                title: const Text("Choose from Gallery / Files"),
+                onTap: () => Navigator.pop(sheetContext, 'gallery'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined, color: blue),
+                title: const Text("Take a Photo"),
+                onTap: () => Navigator.pop(sheetContext, 'camera'),
+              ),
+              if (photo.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: Colors.red),
+                  title: const Text(
+                    "Remove Photo",
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, 'remove'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (action == null) return;
+
+    if (action == 'remove') {
+      setState(() => uploadingPhoto = true);
+      try {
+        final u = await ApiService.instance.removeProfilePhoto();
+        if (!mounted) return;
+        setState(() => _apply(u));
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text("Profile photo removed")));
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      } finally {
+        if (mounted) setState(() => uploadingPhoto = false);
+      }
+      return;
+    }
+
+    final source =
+        action == 'camera' ? ImageSource.camera : ImageSource.gallery;
+    final XFile? picked;
+    try {
+      picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text("Could not open picker: $e")));
+      return;
+    }
+
+    if (picked == null) return;
+
+    setState(() => uploadingPhoto = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      final u = await ApiService.instance.uploadProfilePhoto(
+        bytes,
+        picked.name,
+      );
+      if (!mounted) return;
+      setState(() => _apply(u));
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text("Profile photo updated")));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text("Could not upload profile photo.")),
+        );
+    } finally {
+      if (mounted) setState(() => uploadingPhoto = false);
+    }
+  }
+
+  Future<void> _pickAddressFromMap() async {
+    final picked = await showAddressMapPicker(
+      context,
+      initialAddress: address,
+    );
+    if (picked == null || !mounted) return;
+
+    try {
+      final u = await ApiService.instance.updateProfile(
+        name: fullName,
+        email: email,
+        phone: phone,
+        address: picked,
+      );
+      if (!mounted) return;
+      setState(() => _apply(u));
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text("Delivery address updated")),
+        );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   // Dialog to edit name, email, phone and address. Saved in MariaDB.
   void editProfile() {
     final nameController = TextEditingController(text: fullName);
@@ -176,6 +318,22 @@ class _ProfilePageState extends State<ProfilePage> {
                     decoration: dialogDecoration(
                       "Address",
                       Icons.location_on_outlined,
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final picked = await showAddressMapPicker(
+                          dialogContext,
+                          initialAddress: addressController.text,
+                        );
+                        if (picked != null) {
+                          addressController.text = picked;
+                        }
+                      },
+                      icon: const Icon(Icons.my_location, size: 18),
+                      label: const Text("Pick on Map"),
                     ),
                   ),
                 ],
@@ -315,7 +473,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           right: 0,
                           bottom: 0,
                           child: GestureDetector(
-                            onTap: () => comingSoon("Change photo"),
+                            onTap: uploadingPhoto ? null : _pickAndUploadPhoto,
                             child: Container(
                               padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
@@ -326,11 +484,20 @@ class _ProfilePageState extends State<ProfilePage> {
                                   width: 2,
                                 ),
                               ),
-                              child: const Icon(
-                                Icons.camera_alt,
-                                size: 16,
-                                color: Colors.white,
-                              ),
+                              child: uploadingPhoto
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.camera_alt,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
                             ),
                           ),
                         ),
@@ -428,7 +595,11 @@ class _ProfilePageState extends State<ProfilePage> {
                             Navigator.pushNamed(context, MyRoutes.ordersRoute),
                       ),
                       menuTile(Icons.favorite_border, "My Wishlist"),
-                      menuTile(Icons.location_city_outlined, "Saved Addresses"),
+                      menuTile(
+                        Icons.location_city_outlined,
+                        "Saved Addresses",
+                        onTap: fullName.isEmpty ? null : _pickAddressFromMap,
+                      ),
                       menuTile(Icons.credit_card_outlined, "Payment Methods"),
                       menuTile(
                         Icons.lock_outline,
@@ -484,9 +655,10 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
       ),
     );
-    if (photo.isEmpty) return fallback();
+    final resolved = ApiConfig.resolveUrl(photo);
+    if (resolved.isEmpty) return fallback();
     return Image.network(
-      photo,
+      resolved,
       width: size,
       height: size,
       fit: BoxFit.cover,
@@ -589,26 +761,29 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget menuTile(IconData icon, String title, {VoidCallback? onTap}) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      onTap: onTap ?? () => comingSoon(title),
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: blue.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(12),
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        onTap: onTap ?? () => comingSoon(title),
+        leading: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: blue.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: blue, size: 22),
         ),
-        child: Icon(icon, color: blue, size: 22),
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 14,
-          color: navy,
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            fontSize: 14,
+            color: navy,
+          ),
         ),
+        trailing: const Icon(Icons.chevron_right, color: greyText),
       ),
-      trailing: const Icon(Icons.chevron_right, color: greyText),
     );
   }
 

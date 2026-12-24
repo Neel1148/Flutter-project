@@ -451,9 +451,12 @@ class CartStore extends ChangeNotifier {
 
   /// Turns the cart into an order on the server (newest first) and empties the cart.
   /// Throws [ApiException] if it fails (show e.message to the user).
-  Future<Order> placeOrder() async {
+  /// Waits until all cart changes are saved on the server.
+  Future<void> flush() => _queue;
+
+  Future<Order> placeOrder(Map<String, dynamic> payment) async {
     await _queue; // make sure the server cart is up to date first
-    final data = await _api.placeOrder();
+    final data = await _api.placeOrder(payment);
     final order = Order.fromJson(Map<String, dynamic>.from(data));
     _orders.insert(0, order);
     _cart.clear();

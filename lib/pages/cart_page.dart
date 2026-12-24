@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/models/product.dart';
 import 'package:flutter_application_1/services/api_service.dart';
+import 'package:flutter_application_1/services/payment_service.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
+import 'package:flutter_application_1/widgets/address_map_picker.dart';
+import 'package:flutter_application_1/widgets/product_image.dart';
 
 class CartPage extends StatelessWidget {
   const CartPage({super.key});
+
+  static bool _paying = false; // stops double taps
 
   // Same brand colors as the other pages
   static const Color navy = Color(0xFF101828);
@@ -196,7 +201,7 @@ class CartPage extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: SizedBox(width: 88, height: 88, child: thumb(p.imageUrl)),
+              child: SizedBox(width: 88, height: 88, child: thumb(p.imageUrl, productId: p.id)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -310,6 +315,59 @@ class CartPage extends StatelessWidget {
                     formatPrice(store.cartTotal),
                     bold: true,
                   ),
+                  const SizedBox(height: 8),
+                  ValueListenableBuilder<Map<String, dynamic>?>(
+                    valueListenable: ApiService.instance.userNotifier,
+                    builder: (context, user, _) {
+                      final addr = ((user?['address'] as String?) ?? '').trim();
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => _pickCheckoutAddress(context),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF2F4F9),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 18,
+                                color: blue,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  addr.isEmpty
+                                      ? "Add delivery address on map"
+                                      : addr,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: addr.isEmpty ? greyText : navy,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                addr.isEmpty ? "Add" : "Change",
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: blue,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   const SizedBox(height: 12),
                   blueButton("Checkout", () => checkout(context)),
                 ],
@@ -344,27 +402,53 @@ class CartPage extends StatelessWidget {
     );
   }
 
-  // Creates the order, then shows a success dialog.
-  Future<void> checkout(BuildContext context) async {
-    final Order order;
+  Future<void> _pickCheckoutAddress(BuildContext context) async {
+    final user = ApiService.instance.user;
+    final current = ((user?['address'] as String?) ?? '').trim();
+    final picked = await showAddressMapPicker(context, initialAddress: current);
+    if (picked == null || !context.mounted) return;
+
     try {
-      order = await CartStore.instance.placeOrder();
+      await ApiService.instance.updateProfile(
+        name: (user?['name'] as String?) ?? 'User',
+        email: (user?['email'] as String?) ?? '',
+        phone: (user?['phone'] as String?) ?? '',
+        address: picked,
+      );
     } on ApiException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  // Creates the order, then shows a success dialog.
+  Future<void> checkout(BuildContext context) async {
+    if (_paying) return;
+    _paying = true;
+
+    final messenger = ScaffoldMessenger.of(context);
+    void show(String text) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+
+    final Order order;
+    String? paymentId;
+    try {
+      final payment = await PaymentService.pay();
+      paymentId = payment['razorpay_payment_id'] as String?;
+      order = await CartStore.instance.placeOrder(payment);
+    } catch (e) {
+      final message = e is ApiException ? e.message : 'Something went wrong.';
+      show(
+        paymentId == null
+            ? message
+            : '$message Payment ID: $paymentId. Do not pay again.',
+      );
       return;
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text("Could not place order. Please try again."),
-          ),
-        );
-      return;
+    } finally {
+      _paying = false;
     }
 
     if (!context.mounted) return;
@@ -379,7 +463,7 @@ class CartPage extends StatelessWidget {
         ),
         title: const Text("Order placed!"),
         content: Text(
-          "Your order ${order.id} was placed successfully.\n(Demo checkout - no payment was taken.)",
+          "Your order ${order.id} was placed successfully.\nPayment ID: $paymentId",
           textAlign: TextAlign.center,
         ),
         actionsAlignment: MainAxisAlignment.center,
@@ -473,17 +557,7 @@ class CartPage extends StatelessWidget {
     );
   }
 
-  Widget thumb(String url) {
-    return Container(
-      color: const Color(0xFFEAF1FF),
-      child: Image.network(
-        url,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
-        errorBuilder: (context, error, stack) =>
-            const Center(child: Icon(Icons.devices, color: blue)),
-      ),
-    );
+  Widget thumb(String url, {int? productId}) {
+    return ProductImage(url: url, productId: productId);
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/services/auth_services.dart';
+import 'package:flutter_application_1/utils/api_config.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -103,56 +104,62 @@ class MyDrawer extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 22),
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: sky,
-                        shape: BoxShape.circle,
-                      ),
-                      child: ClipOval(
-                        child: Image.network(
-                          (ApiService.instance.user?['photo'] as String?) ?? '',
-                          width: 68,
-                          height: 68,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stack) => Container(
-                            width: 68,
-                            height: 68,
-                            color: Colors.white,
-                            child: const Icon(
-                              Icons.person,
-                              size: 38,
-                              color: blue,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
                     ValueListenableBuilder<Map<String, dynamic>?>(
                       valueListenable: ApiService.instance.userNotifier,
-                      builder: (context, user, _) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            (user?['name'] as String?) ?? "Guest",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: GoogleFonts.lato().fontFamily,
+                      builder: (context, user, _) {
+                        final photoUrl = ApiConfig.resolveUrl(
+                          user?['photo'] as String?,
+                        );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: const BoxDecoration(
+                                color: sky,
+                                shape: BoxShape.circle,
+                              ),
+                              child: ClipOval(
+                                child: Image.network(
+                                  photoUrl,
+                                  width: 68,
+                                  height: 68,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stack) =>
+                                      Container(
+                                        width: 68,
+                                        height: 68,
+                                        color: Colors.white,
+                                        child: const Icon(
+                                          Icons.person,
+                                          size: 38,
+                                          color: blue,
+                                        ),
+                                      ),
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            (user?['email'] as String?) ?? "",
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 13,
+                            const SizedBox(height: 12),
+                            Text(
+                              (user?['name'] as String?) ?? "Guest",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: GoogleFonts.lato().fontFamily,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(height: 2),
+                            Text(
+                              (user?['email'] as String?) ?? "",
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -327,13 +334,13 @@ class MyDrawer extends StatelessWidget {
     bool selected = false,
     int badge = 0,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
         color: selected ? blue : fieldGrey,
         borderRadius: BorderRadius.circular(16),
-      ),
-      child: ListTile(
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
         onTap: onTap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         visualDensity: const VisualDensity(vertical: -1),
@@ -370,6 +377,7 @@ class MyDrawer extends StatelessWidget {
                 size: 20,
                 color: selected ? Colors.white : greyText,
               ),
+        ),
       ),
     );
   }

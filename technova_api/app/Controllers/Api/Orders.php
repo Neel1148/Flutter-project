@@ -2,6 +2,8 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\OrderReceipt;
+use App\Libraries\Razorpay;
 use App\Models\ProductModel;
 
 class Orders extends BaseApi
@@ -22,6 +24,20 @@ class Orders extends BaseApi
     {
         $db   = db_connect();
         $uid  = $this->userId();
+        $in   = $this->input();
+        $rzpOrder   = (string) ($in['razorpay_order_id'] ?? '');
+        $rzpPayment = (string) ($in['razorpay_payment_id'] ?? '');
+
+        if ($rzpOrder === '' || ! Razorpay::validSignature($rzpOrder, $rzpPayment, (string) ($in['razorpay_signature'] ?? ''))) {
+            return $this->error('Payment could not be verified', 402);
+        }
+
+        // Same payment sent again (e.g. a network retry): return the order already made.
+        $done = $db->table('orders')->where(['razorpay_order_id' => $rzpOrder, 'user_id' => $uid])->get()->getRowArray();
+        if ($done) {
+            return $this->success($this->formatOrders([$done])[0], 'Order placed');
+        }
+
         $rows = $db->table('cart_items')->where('user_id', $uid)->get()->getResultArray();
 
         if (! $rows) {
@@ -56,6 +72,14 @@ class Orders extends BaseApi
             ];
         }
 
+        // The amount paid must match the cart as it is now.
+        $paid = Razorpay::fetchOrder($rzpOrder);
+        if (! $paid
+            || (int) $paid['amount'] !== (int) round($total * 100)
+            || (int) ($paid['notes']['user_id'] ?? 0) !== $uid) {
+            return $this->error("Payment {$rzpPayment} does not match your cart. Please contact support.", 409);
+        }
+
         $now = date('Y-m-d H:i:s');
         $db->transStart();
 
@@ -68,6 +92,8 @@ class Orders extends BaseApi
             'total'      => $total,
             'created_at' => $now,
             'updated_at' => $now,
+            'razorpay_order_id'   => $rzpOrder,
+            'razorpay_payment_id' => $rzpPayment,
         ]);
         $orderId = (int) $db->insertID();
         $db->table('orders')->where('id', $orderId)->update(['order_no' => 'TN' . (10231 + $orderId)]);
@@ -87,7 +113,10 @@ class Orders extends BaseApi
 
         $order = $db->table('orders')->where('id', $orderId)->get()->getRowArray();
 
-        return $this->success($this->formatOrders([$order])[0], 'Order placed', 201);
+        $data = $this->formatOrders([$order])[0];
+        OrderReceipt::sendAsync($orderId, $rzpPayment, $rzpOrder);
+
+        return $this->success($data, 'Order placed', 201);
     }
 
     private function formatOrders(array $orders): array

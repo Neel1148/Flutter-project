@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/models/product.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
+import 'package:flutter_application_1/widgets/product_image.dart';
 
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
@@ -258,7 +259,7 @@ class OrdersPage extends StatelessWidget {
                     child: SizedBox(
                       width: 56,
                       height: 56,
-                      child: thumb(item.product.imageUrl),
+                      child: thumb(item.product.imageUrl, productId: item.product.id),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -489,17 +490,7 @@ class OrdersPage extends StatelessWidget {
     );
   }
 
-  Widget thumb(String url) {
-    return Container(
-      color: const Color(0xFFEAF1FF),
-      child: Image.network(
-        url,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
-        errorBuilder: (context, error, stack) =>
-            const Center(child: Icon(Icons.devices, color: blue)),
-      ),
-    );
+  Widget thumb(String url, {int? productId}) {
+    return ProductImage(url: url, productId: productId);
   }
 }

@@ -23,7 +23,7 @@ class ApiConfig {
       'https://flutter1-5e326.web.app/api_url.json';
 
   /// Fallback tunnel origin (without trailing `/api`) if offline on first boot.
-  static const String? tunnelUrl =
+  static const String tunnelUrl =
       'https://mfooc-110-225-253-160.run.pinggy-free.link';
   static const String? lanIp = null;
 
@@ -48,20 +48,32 @@ class ApiConfig {
     return s;
   }
 
-  static String get baseUrl {
+  static String get origin {
     if (apiOrigin.trim().isNotEmpty) {
-      return '${normalizeOrigin(apiOrigin)}/api';
+      return normalizeOrigin(apiOrigin);
     }
     if (_liveOrigin != null) {
-      return '$_liveOrigin/api';
+      return _liveOrigin!;
     }
     if (tunnelUrl != null && tunnelUrl!.isNotEmpty) {
-      return '${normalizeOrigin(tunnelUrl)}/api';
+      return normalizeOrigin(tunnelUrl);
     }
-    if (lanIp != null) return 'http://$lanIp:$port/api';
+    if (lanIp != null) return 'http://$lanIp:$port';
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:$port/api';
+      return 'http://10.0.2.2:$port';
     }
-    return 'http://localhost:$port/api';
+    return 'http://localhost:$port';
+  }
+
+  static String get baseUrl => '$origin/api';
+
+  /// Turns relative API paths like `/uploads/avatars/...` into full URLs.
+  static String resolveUrl(String? url) {
+    final trimmed = (url ?? '').trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    return trimmed.startsWith('/') ? '$origin$trimmed' : '$origin/$trimmed';
   }
 }

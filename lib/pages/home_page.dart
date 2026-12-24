@@ -5,6 +5,7 @@ import 'package:flutter_application_1/utils/cart_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
 import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/widgets/drawer.dart';
+import 'package:flutter_application_1/widgets/product_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -745,29 +746,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Image from the internet with a loader and an icon fallback.
-  Widget productImage(String url, {BoxFit fit = BoxFit.cover}) {
-    return Container(
-      color: const Color(0xFFEAF1FF),
-      child: Image.network(
-        url,
-        fit: fit,
-        width: double.infinity,
-        height: double.infinity,
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return const Center(
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          );
-        },
-        errorBuilder: (context, error, stack) =>
-            const Center(child: Icon(Icons.devices, size: 48, color: blue)),
-      ),
-    );
+  // Image from bundled assets or the internet with a loader and fallback.
+  Widget productImage(String url, {int? productId, BoxFit fit = BoxFit.cover}) {
+    return ProductImage(url: url, productId: productId, fit: fit, iconSize: 48);
   }
 
   Widget productCard(Product p) {
@@ -793,7 +774,9 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: Stack(
                 children: [
-                  Positioned.fill(child: productImage(p.imageUrl)),
+                  Positioned.fill(
+                    child: productImage(p.imageUrl, productId: p.id),
+                  ),
                   if (p.hasDiscount)
                     Positioned(
                       top: 10,
@@ -995,7 +978,7 @@ class _HomePageState extends State<HomePage> {
                     child: SizedBox(
                       height: 220,
                       width: double.infinity,
-                      child: productImage(p.imageUrl),
+                      child: productImage(p.imageUrl, productId: p.id),
                     ),
                   ),
                   const SizedBox(height: 16),
