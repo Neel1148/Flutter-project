@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\Notifier;
 use App\Models\ProductModel;
 
 class Wishlist extends BaseApi
@@ -25,7 +26,8 @@ class Wishlist extends BaseApi
     /** POST /api/wishlist/5  -> adds if missing, removes if present */
     public function toggle(int $productId)
     {
-        if (! (new ProductModel())->find($productId)) {
+        $product = (new ProductModel())->find($productId);
+        if (! $product) {
             return $this->error('Product not found', 404);
         }
 
@@ -38,6 +40,14 @@ class Wishlist extends BaseApi
         } else {
             db_connect()->table('wishlist')->insert($where);
             $wishlisted = true;
+            if ((int) ($product['discount_percent'] ?? 0) > 0) {
+                Notifier::wishlistProductDiscount(
+                    $this->userId(),
+                    (string) $product['name'],
+                    (int) $product['discount_percent'],
+                    $productId
+                );
+            }
         }
 
         return $this->success(['wishlisted' => $wishlisted]);

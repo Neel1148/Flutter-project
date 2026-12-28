@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\Notifier;
 use App\Libraries\OrderReceipt;
 use App\Libraries\Razorpay;
 use App\Models\ProductModel;
@@ -29,6 +30,7 @@ class Orders extends BaseApi
         $rzpPayment = (string) ($in['razorpay_payment_id'] ?? '');
 
         if ($rzpOrder === '' || ! Razorpay::validSignature($rzpOrder, $rzpPayment, (string) ($in['razorpay_signature'] ?? ''))) {
+            Notifier::paymentFailed($uid, $rzpOrder);
             return $this->error('Payment could not be verified', 402);
         }
 
@@ -77,6 +79,7 @@ class Orders extends BaseApi
         if (! $paid
             || (int) $paid['amount'] !== (int) round($total * 100)
             || (int) ($paid['notes']['user_id'] ?? 0) !== $uid) {
+            Notifier::paymentFailed($uid, $rzpPayment);
             return $this->error("Payment {$rzpPayment} does not match your cart. Please contact support.", 409);
         }
 
@@ -115,8 +118,54 @@ class Orders extends BaseApi
 
         $data = $this->formatOrders([$order])[0];
         OrderReceipt::sendAsync($orderId, $rzpPayment, $rzpOrder);
+        Notifier::paymentSuccessful($uid, (string) $order['order_no'], (float) $order['total']);
+        Notifier::orderPlaced($uid, (string) $order['order_no'], (float) $order['total']);
+        Notifier::orderConfirmed($uid, (string) $order['order_no']);
 
         return $this->success($data, 'Order placed', 201);
+    }
+
+    /** POST /api/orders/(:segment)/status  { status: "Confirmed" | "Shipped" | "Out for Delivery" | "Delivered" | "Cancelled" } */
+    public function updateStatus(string $orderNo)
+    {
+        $status = trim((string) ($this->input()['status'] ?? ''));
+        if (! in_array($status, ['Confirmed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'], true)) {
+            return $this->error('Invalid order status', 422);
+        }
+
+        $db    = db_connect();
+        $uid   = $this->userId();
+        $order = $db->table('orders')
+            ->where(['order_no' => $orderNo, 'user_id' => $uid])
+            ->get()
+            ->getRowArray();
+
+        if (! $order) {
+            return $this->error('Order not found', 404);
+        }
+
+        if ($order['status'] !== $status) {
+            $db->table('orders')->where('id', (int) $order['id'])->update([
+                'status'     => $status,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            if ($status === 'Confirmed') {
+                Notifier::orderConfirmed($uid, $orderNo);
+            } elseif ($status === 'Shipped') {
+                Notifier::orderShipped($uid, $orderNo);
+            } elseif ($status === 'Out for Delivery') {
+                Notifier::outForDelivery($uid, $orderNo);
+            } elseif ($status === 'Delivered') {
+                Notifier::orderDelivered($uid, $orderNo);
+            } elseif ($status === 'Cancelled') {
+                Notifier::orderCancelled($uid, $orderNo);
+                Notifier::refundInitiated($uid, $orderNo, (float) $order['total']);
+            }
+        }
+
+        $updated = $db->table('orders')->where('id', (int) $order['id'])->get()->getRowArray();
+        return $this->success($this->formatOrders([$updated])[0], 'Order status updated');
     }
 
     private function formatOrders(array $orders): array

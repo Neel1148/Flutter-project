@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\Notifier;
 use App\Models\UserModel;
 
 class Auth extends BaseApi
@@ -35,6 +36,8 @@ class Auth extends BaseApi
             'password' => password_hash($data['password'], PASSWORD_DEFAULT),
         ]);
 
+        Notifier::welcome((int) $id, trim($data['name']));
+
         return $this->success([
             'token' => $users->issueToken((int) $id),
             'user'  => UserModel::publicData($users->find($id)),
@@ -58,6 +61,8 @@ class Auth extends BaseApi
         if (! $user || empty($user['password']) || ! password_verify($password, $user['password'])) {
             return $this->error('Invalid email or password', 401);
         }
+
+        Notifier::loginAlert((int) $user['id'], 'email');
 
         return $this->success([
             'token' => $users->issueToken((int) $user['id']),
@@ -96,9 +101,10 @@ class Auth extends BaseApi
             return $this->error('Invalid Google token', 401);
         }
 
-        $email = strtolower($info['email']);
-        $users = new UserModel();
-        $user  = $users->where('email', $email)->first();
+        $email     = strtolower($info['email']);
+        $users     = new UserModel();
+        $user      = $users->where('email', $email)->first();
+        $isNewUser = false;
 
         if (! $user) {
             $id = $users->insert([
@@ -106,10 +112,17 @@ class Auth extends BaseApi
                 'email' => $email,
                 'photo' => $info['photoUrl'] ?? null,
             ]);
-            $user = $users->find($id);
+            $user      = $users->find($id);
+            $isNewUser = true;
         } elseif (empty($user['photo']) && ! empty($info['photoUrl'])) {
             $users->update($user['id'], ['photo' => $info['photoUrl']]);
             $user['photo'] = $info['photoUrl'];
+        }
+
+        if ($isNewUser) {
+            Notifier::welcome((int) $user['id'], (string) ($user['name'] ?? ''));
+        } else {
+            Notifier::loginAlert((int) $user['id'], 'google');
         }
 
         return $this->success([
@@ -233,6 +246,7 @@ class Auth extends BaseApi
         ]);
         $db->table('password_resets')->where('email', $data['email'])->delete();
         $db->table('api_tokens')->where('user_id', $user['id'])->delete();
+        Notifier::passwordChanged((int) $user['id']);
 
         return $this->success(null, 'Password updated');
     }

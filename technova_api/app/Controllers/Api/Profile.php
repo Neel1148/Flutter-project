@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\Notifier;
 use App\Models\UserModel;
 
 class Profile extends BaseApi
@@ -50,6 +51,7 @@ class Profile extends BaseApi
             $update['address'] = $data['address'];
         }
         $users->update($this->userId(), $update);
+        Notifier::profileUpdated($this->userId());
 
         return $this->success(UserModel::publicData($users->find($this->userId())), 'Profile updated');
     }
@@ -82,6 +84,7 @@ class Profile extends BaseApi
 
         $users = new UserModel();
         $users->update($this->userId(), ['photo' => '/uploads/avatars/' . $newName]);
+        Notifier::profileUpdated($this->userId());
 
         return $this->success(UserModel::publicData($users->find($this->userId())), 'Profile photo updated');
     }
@@ -93,6 +96,7 @@ class Profile extends BaseApi
 
         $users = new UserModel();
         $users->update($this->userId(), ['photo' => null]);
+        Notifier::profileUpdated($this->userId());
 
         return $this->success(UserModel::publicData($users->find($this->userId())), 'Profile photo removed');
     }

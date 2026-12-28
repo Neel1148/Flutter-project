@@ -3,6 +3,7 @@ import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/services/auth_services.dart';
 import 'package:flutter_application_1/utils/api_config.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
+import 'package:flutter_application_1/utils/notification_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -217,10 +218,15 @@ class MyDrawer extends StatelessWidget {
                             onTap: () => soon(context, "Categories"),
                           ),
                           sectionLabel("ACCOUNT"),
-                          menuItem(
-                            icon: Icons.notifications_none,
-                            title: "Notifications",
-                            onTap: () => soon(context, "Notifications"),
+                          ListenableBuilder(
+                            listenable: NotificationStore.instance,
+                            builder: (context, _) => menuItem(
+                              icon: Icons.notifications_none,
+                              title: "Notifications",
+                              badge: NotificationStore.instance.unreadCount,
+                              onTap: () =>
+                                  go(context, MyRoutes.notificationsRoute),
+                            ),
                           ),
                           menuItem(
                             icon: Icons.person_outline,
@@ -256,6 +262,7 @@ class MyDrawer extends StatelessWidget {
                           onTap: () async {
                             await ApiService.instance.logout();
                             CartStore.instance.clearCart();
+                            NotificationStore.instance.reset();
                             try {
                               await AuthService().signOut();
                             } catch (_) {}

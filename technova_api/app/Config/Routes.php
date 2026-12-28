@@ -33,9 +33,15 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
 
         $routes->get('orders', 'Orders::index');
         $routes->post('orders', 'Orders::create');
+        $routes->post('orders/(:segment)/status', 'Orders::updateStatus/$1');
         $routes->post('payments/create', 'Payments::create');
 
         $routes->get('wishlist', 'Wishlist::index');
         $routes->post('wishlist/(:num)', 'Wishlist::toggle/$1');
+
+        $routes->get('notifications', 'Notifications::index');
+        $routes->post('notifications/read-all', 'Notifications::markAllRead');
+        $routes->post('notifications/(:num)/read', 'Notifications::markRead/$1');
+        $routes->delete('notifications/(:num)', 'Notifications::delete/$1');
     });
 });

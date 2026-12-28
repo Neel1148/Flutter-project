@@ -498,4 +498,25 @@ class ApiService {
     final data = _map(await _send('POST', '/wishlist/$productId'));
     return data['wishlisted'] == true;
   }
+
+  // ---------------- notifications ----------------
+  Future<Map<String, dynamic>> getNotifications({String? category}) async =>
+      _map(
+        await _send(
+          'GET',
+          '/notifications',
+          query: {
+            if (category != null && category.isNotEmpty) 'category': category,
+          },
+        ),
+      );
+
+  Future<void> markNotificationRead(int id) =>
+      _send('POST', '/notifications/$id/read');
+
+  Future<void> markAllNotificationsRead() =>
+      _send('POST', '/notifications/read-all');
+
+  Future<void> deleteNotification(int id) =>
+      _send('DELETE', '/notifications/$id');
 }

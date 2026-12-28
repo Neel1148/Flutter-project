@@ -7,6 +7,7 @@ import 'package:flutter_application_1/utils/routes.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_application_1/pages/cart_page.dart';
 import 'package:flutter_application_1/pages/orders_page.dart';
+import 'package:flutter_application_1/pages/notifications_page.dart';
 import 'package:flutter_application_1/services/api_service.dart';
 
 import 'firebase_options.dart';
@@ -61,6 +62,7 @@ class MyApp extends StatelessWidget {
         MyRoutes.profileRoute: (context) => ProfilePage(),
         MyRoutes.cartRoute: (context) => CartPage(),
         MyRoutes.ordersRoute: (context) => OrdersPage(),
+        MyRoutes.notificationsRoute: (context) => NotificationsPage(),
       },
     );
   }

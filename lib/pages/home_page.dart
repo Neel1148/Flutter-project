@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/data/product_data.dart';
 import 'package:flutter_application_1/models/product.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
+import 'package:flutter_application_1/utils/notification_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
 import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/widgets/drawer.dart';
@@ -90,6 +91,8 @@ class _HomePageState extends State<HomePage> {
     CartStore.instance.addListener(_refresh);
     CartStore.instance.syncError.addListener(_showSyncError);
     CartStore.instance.loadFromServer();
+    NotificationStore.instance.reset();
+    NotificationStore.instance.loadFromServer();
     _loadWishlist();
     _loadRecent();
   }
@@ -209,6 +212,22 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
         actions: [
+          ListenableBuilder(
+            listenable: NotificationStore.instance,
+            builder: (context, _) {
+              final unread = NotificationStore.instance.unreadCount;
+              return IconButton(
+                tooltip: "Notifications",
+                onPressed: () =>
+                    Navigator.pushNamed(context, MyRoutes.notificationsRoute),
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text("$unread"),
+                  child: const Icon(Icons.notifications_none),
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: "Wishlist",
             onPressed: () => setState(() => _tab = 2),

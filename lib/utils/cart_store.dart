@@ -293,6 +293,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_application_1/models/product.dart';
 import 'package:flutter_application_1/services/api_service.dart';
+import 'package:flutter_application_1/utils/notification_store.dart';
 
 /// A product and how many of it (used in the cart and inside orders).
 class CartItem {
@@ -461,6 +462,7 @@ class CartStore extends ChangeNotifier {
     _orders.insert(0, order);
     _cart.clear();
     notifyListeners();
+    NotificationStore.instance.loadFromServer(silent: true);
     return order;
   }
 }
