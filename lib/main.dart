@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/festival/festival_theme_manager.dart';
 import 'package:flutter_application_1/pages/Profile_page.dart';
 import 'package:flutter_application_1/pages/Register_page.dart';
 import 'package:flutter_application_1/pages/home_page.dart';
 import 'package:flutter_application_1/pages/login_page.dart';
+import 'package:flutter_application_1/pages/settings_page.dart';
+import 'package:flutter_application_1/pages/about_us_page.dart';
+import 'package:flutter_application_1/pages/help_support_page.dart';
+import 'package:flutter_application_1/pages/splash_page.dart';
 import 'package:flutter_application_1/utils/routes.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_application_1/pages/cart_page.dart';
@@ -38,6 +43,9 @@ Future<void> main() async {
   // Initialize your API service
   await ApiService.instance.init();
 
+  // Initialize Dynamic Festival UI Theme Manager
+  await FestivalThemeManager.instance.init();
+
   runApp(const MyApp());
 }
 
@@ -46,24 +54,28 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      themeMode: ThemeMode.light,
-      theme: ThemeData(brightness: Brightness.light),
-      debugShowCheckedModeBanner: false,
-      initialRoute: ApiService.instance.isLoggedIn
-          ? MyRoutes.homeRoute
-          : MyRoutes.loginRoute,
-
-      routes: {
-        "/": (context) => LoginPage(),
-        MyRoutes.homeRoute: (context) => HomePage(),
-        MyRoutes.loginRoute: (context) => LoginPage(),
-        MyRoutes.registerRoute: (context) => RegisterPage(),
-        MyRoutes.profileRoute: (context) => ProfilePage(),
-        MyRoutes.cartRoute: (context) => CartPage(),
-        MyRoutes.ordersRoute: (context) => OrdersPage(),
-        MyRoutes.notificationsRoute: (context) => NotificationsPage(),
-      },
+    return ListenableBuilder(
+      listenable: FestivalThemeManager.instance,
+      builder: (context, _) => MaterialApp(
+        themeMode: ThemeMode.light,
+        theme: FestivalThemeManager.instance.currentTheme.toThemeData(),
+        debugShowCheckedModeBanner: false,
+        initialRoute: MyRoutes.splashRoute,
+        routes: {
+          "/": (context) => LoginPage(),
+          MyRoutes.splashRoute: (context) => const SplashPage(),
+          MyRoutes.homeRoute: (context) => HomePage(),
+          MyRoutes.loginRoute: (context) => LoginPage(),
+          MyRoutes.registerRoute: (context) => RegisterPage(),
+          MyRoutes.profileRoute: (context) => ProfilePage(),
+          MyRoutes.cartRoute: (context) => CartPage(),
+          MyRoutes.ordersRoute: (context) => OrdersPage(),
+          MyRoutes.notificationsRoute: (context) => NotificationsPage(),
+          MyRoutes.settingsRoute: (context) => const SettingsPage(),
+          MyRoutes.aboutUsRoute: (context) => const AboutUsPage(),
+          MyRoutes.helpSupportRoute: (context) => const HelpSupportPage(),
+        },
+      ),
     );
   }
 }

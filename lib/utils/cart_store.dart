@@ -360,10 +360,11 @@ class CartStore extends ChangeNotifier {
 
   void _sync(Future<void> Function() job) {
     if (!_api.isLoggedIn) return;
-    _queue = _queue.then((_) => job()).catchError((_) async {
+    _queue = _queue.then((_) => job()).catchError((err) async {
       syncError.value = null; // so the same message can fire again
-      syncError.value =
-          "Couldn't save your cart change. Check your connection.";
+      syncError.value = err is ApiException
+          ? err.message
+          : "Couldn't save your cart change. Check your connection.";
       await loadFromServer(); // go back to what the server has
     });
   }
@@ -421,7 +422,7 @@ class CartStore extends ChangeNotifier {
       _cart[product.id] = CartItem(product, qty);
     }
     notifyListeners();
-    _sync(() => _api.addToCart(product.id, qty));
+    _sync(() => _api.addToCart(product.id, qty, product: product));
   }
 
   /// delta = +1 or -1. Going below 1 removes the item.
@@ -432,7 +433,13 @@ class CartStore extends ChangeNotifier {
     final newQty = item.quantity;
     if (newQty <= 0) _cart.remove(product.id);
     notifyListeners();
-    _sync(() => _api.setCartQuantity(product.id, newQty < 0 ? 0 : newQty));
+    _sync(
+      () => _api.setCartQuantity(
+        product.id,
+        newQty < 0 ? 0 : newQty,
+        product: product,
+      ),
+    );
   }
 
   void remove(Product product) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/festival/festival_theme_manager.dart';
 import 'package:flutter_application_1/models/product.dart';
 import 'package:flutter_application_1/utils/cart_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
@@ -8,8 +9,8 @@ class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
 
   // Same brand colors as the other pages
-  static const Color navy = Color(0xFF101828);
-  static const Color blue = Color(0xFF2563EB);
+  Color get navy => FestivalThemeManager.instance.currentTheme.primaryDark;
+  Color get blue => FestivalThemeManager.instance.currentTheme.accent;
   static const Color greyText = Color(0xFF667085);
 
   static const List<String> steps = ["Placed", "Shipped", "Delivered"];
@@ -67,9 +68,9 @@ class OrdersPage extends StatelessWidget {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.only(bottom: 24),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [navy, Color(0xFF1D3A8A)],
+                    colors: FestivalThemeManager.instance.currentTheme.headerGradient,
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -155,14 +156,14 @@ class OrdersPage extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: blue.withValues(alpha: 0.1),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.inventory_2_outlined,
                 size: 56,
                 color: blue,
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               "No orders yet",
               style: TextStyle(
                 fontSize: 18,
@@ -211,7 +212,7 @@ class OrdersPage extends StatelessWidget {
                   children: [
                     Text(
                       "Order #${order.id}",
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
                         color: navy,
@@ -271,7 +272,7 @@ class OrdersPage extends StatelessWidget {
                           item.product.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                             color: navy,
@@ -287,7 +288,7 @@ class OrdersPage extends StatelessWidget {
                   ),
                   Text(
                     formatPrice(item.product.discountedPrice * item.quantity),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: navy,
                       fontSize: 13,
@@ -306,7 +307,7 @@ class OrdersPage extends StatelessWidget {
               ),
               Text(
                 formatPrice(order.total),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 17,
                   color: blue,
@@ -447,7 +448,7 @@ class OrdersPage extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: blue,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,

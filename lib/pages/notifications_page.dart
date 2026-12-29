@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/festival/festival_theme_manager.dart';
 import 'package:flutter_application_1/models/app_notification.dart';
 import 'package:flutter_application_1/utils/notification_store.dart';
 import 'package:flutter_application_1/utils/routes.dart';
@@ -11,10 +12,10 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  static const Color navy = Color(0xFF101828);
-  static const Color blue = Color(0xFF2563EB);
+  Color get navy => FestivalThemeManager.instance.currentTheme.primaryDark;
+  Color get blue => FestivalThemeManager.instance.currentTheme.accent;
   static const Color greyText = Color(0xFF667085);
-  static const Color pageBg = Color(0xFFF5F7FB);
+  Color get pageBg => FestivalThemeManager.instance.currentTheme.pageBg;
 
   String _selectedCategory = 'all';
 
@@ -289,9 +290,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.only(bottom: 20),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [navy, Color(0xFF1D3A8A)],
+                    colors: FestivalThemeManager.instance.currentTheme.headerGradient,
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -355,9 +356,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: pageBg,
-                    borderRadius: BorderRadius.vertical(
+                    borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(28),
                     ),
                   ),
@@ -506,14 +507,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
               color: blue.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.notifications_none_rounded,
               size: 38,
               color: blue,
             ),
           ),
           const SizedBox(height: 16),
-          const Center(
+          Center(
             child: Text(
               'No notifications yet',
               style: TextStyle(
@@ -624,7 +625,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                 Container(
                                   width: 8,
                                   height: 8,
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     color: blue,
                                     shape: BoxShape.circle,
                                   ),

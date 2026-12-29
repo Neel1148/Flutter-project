@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/festival/festival_theme_manager.dart';
 import 'package:flutter_application_1/models/product.dart';
 import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/services/payment_service.dart';
@@ -13,8 +14,8 @@ class CartPage extends StatelessWidget {
   static bool _paying = false; // stops double taps
 
   // Same brand colors as the other pages
-  static const Color navy = Color(0xFF101828);
-  static const Color blue = Color(0xFF2563EB);
+  Color get navy => FestivalThemeManager.instance.currentTheme.primaryDark;
+  Color get blue => FestivalThemeManager.instance.currentTheme.accent;
   static const Color greyText = Color(0xFF667085);
 
   @override
@@ -33,9 +34,9 @@ class CartPage extends StatelessWidget {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.only(bottom: 24),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [navy, Color(0xFF1D3A8A)],
+                    colors: FestivalThemeManager.instance.currentTheme.headerGradient,
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -139,14 +140,14 @@ class CartPage extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: blue.withValues(alpha: 0.1),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.shopping_cart_outlined,
                 size: 56,
                 color: blue,
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               "Your cart is empty",
               style: TextStyle(
                 fontSize: 18,
@@ -212,7 +213,7 @@ class CartPage extends StatelessWidget {
                     p.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
                       color: navy,
@@ -223,7 +224,7 @@ class CartPage extends StatelessWidget {
                     children: [
                       Text(
                         formatPrice(p.discountedPrice),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: blue,
                           fontWeight: FontWeight.w700,
                         ),
@@ -334,7 +335,7 @@ class CartPage extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.location_on_outlined,
                                 size: 18,
                                 color: blue,
@@ -356,7 +357,7 @@ class CartPage extends StatelessWidget {
                               ),
                               Text(
                                 addr.isEmpty ? "Add" : "Change",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: blue,
                                   fontWeight: FontWeight.w700,

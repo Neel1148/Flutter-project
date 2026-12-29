@@ -26,7 +26,9 @@ class Wishlist extends BaseApi
     /** POST /api/wishlist/5  -> adds if missing, removes if present */
     public function toggle(int $productId)
     {
-        $product = (new ProductModel())->find($productId);
+        $data        = $this->input();
+        $productData = is_array($data['product'] ?? null) ? $data['product'] : null;
+        $product     = (new ProductModel())->ensureProductExists($productId, $productData);
         if (! $product) {
             return $this->error('Product not found', 404);
         }

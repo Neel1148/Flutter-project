@@ -58,4 +58,48 @@ class ProductModel extends Model
     {
         return $this->formatMany([$row])[0];
     }
+
+    /**
+     * Returns the product row for $productId, inserting it from client-provided
+     * catalog data (e.g. DummyJSON) when it is not yet in the local database.
+     */
+    public function ensureProductExists(int $productId, ?array $productData = null): ?array
+    {
+        if ($productId <= 0) {
+            return null;
+        }
+
+        $existing = $this->find($productId);
+        if ($existing) {
+            return $existing;
+        }
+
+        if (! is_array($productData) || trim((string) ($productData['name'] ?? '')) === '') {
+            return null;
+        }
+
+        $now = date('Y-m-d H:i:s');
+        try {
+            $this->db->table('products')->insert([
+                'id'               => $productId,
+                'name'             => mb_substr(trim((string) $productData['name']), 0, 150),
+                'brand'            => mb_substr(trim((string) ($productData['brand'] ?? 'TechNova')), 0, 60),
+                'category'         => mb_substr(trim((string) ($productData['category'] ?? 'General')), 0, 60),
+                'price'            => max(0, (float) ($productData['price'] ?? 0)),
+                'discount_percent' => max(0, min(90, (int) ($productData['discount_percent'] ?? 0))),
+                'rating'           => max(0, min(5, round((float) ($productData['rating'] ?? 0), 1))),
+                'reviews'          => max(0, (int) ($productData['reviews'] ?? 0)),
+                'image_url'        => (string) ($productData['image_url'] ?? ''),
+                'description'      => (string) ($productData['description'] ?? ''),
+                'is_featured'      => ! empty($productData['is_featured']) ? 1 : 0,
+                'is_best_seller'   => ! empty($productData['is_best_seller']) ? 1 : 0,
+                'created_at'       => $now,
+                'updated_at'       => $now,
+            ]);
+        } catch (\Throwable $e) {
+            // Ignore duplicate key race and re-fetch below.
+        }
+
+        return $this->find($productId);
+    }
 }

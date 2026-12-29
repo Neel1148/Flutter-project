@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_application_1/models/product.dart';
 import 'package:flutter_application_1/utils/api_config.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -430,6 +431,47 @@ class ApiService {
   }
 
   // ---------------- catalog (public) ----------------
+  static const List<String> dummyJsonProductUrls = [
+    'https://dummyjson.com/products/category/smartphones',
+    'https://dummyjson.com/products/category/laptops',
+    'https://dummyjson.com/products/search?q=earbuds',
+    'https://dummyjson.com/products/search?q=headphones',
+    'https://dummyjson.com/products/category/tablets',
+    'https://dummyjson.com/products/search?q=watch',
+    'https://dummyjson.com/products/search?q=smartwatch',
+    'https://dummyjson.com/products/search?q=keyboard',
+  ];
+
+  Future<List<Product>> fetchDummyJsonProducts() async {
+    final responses = await Future.wait(
+      dummyJsonProductUrls.map(
+        (url) => http.get(Uri.parse(url)).timeout(const Duration(seconds: 15)),
+      ),
+    );
+
+    final products = <Product>[];
+    final seenIds = <int>{};
+    for (final res in responses) {
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw ApiException(
+          'Failed to load products (${res.statusCode})',
+          statusCode: res.statusCode,
+        );
+      }
+      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+      final list = (decoded['products'] as List?) ?? const [];
+      for (final item in list) {
+        final product = Product.fromDummyJson(
+          Map<String, dynamic>.from(item as Map),
+        );
+        if (seenIds.add(product.id)) {
+          products.add(product);
+        }
+      }
+    }
+    return products;
+  }
+
   Future<List<dynamic>> getCategories() async =>
       _list(await _send('GET', '/categories', auth: false));
 
@@ -450,15 +492,30 @@ class ApiService {
   Future<Map<String, dynamic>> getCart() async =>
       _map(await _send('GET', '/cart'));
 
-  Future<void> addToCart(int productId, int quantity) => _send(
-    'POST',
-    '/cart',
-    body: {'product_id': productId, 'quantity': quantity},
-  );
+  Future<void> addToCart(int productId, int quantity, {Product? product}) =>
+      _send(
+        'POST',
+        '/cart',
+        body: {
+          'product_id': productId,
+          'quantity': quantity,
+          if (product != null) 'product': product.toApiJson(),
+        },
+      );
 
   /// Sets the exact quantity (0 removes the item).
-  Future<void> setCartQuantity(int productId, int quantity) =>
-      _send('PUT', '/cart/$productId', body: {'quantity': quantity});
+  Future<void> setCartQuantity(
+    int productId,
+    int quantity, {
+    Product? product,
+  }) => _send(
+    'PUT',
+    '/cart/$productId',
+    body: {
+      'quantity': quantity,
+      if (product != null) 'product': product.toApiJson(),
+    },
+  );
 
   Future<void> removeFromCart(int productId) =>
       _send('DELETE', '/cart/$productId');
@@ -494,8 +551,14 @@ class ApiService {
   }
 
   /// Returns true if the product is now in the wishlist.
-  Future<bool> toggleWishlist(int productId) async {
-    final data = _map(await _send('POST', '/wishlist/$productId'));
+  Future<bool> toggleWishlist(int productId, {Product? product}) async {
+    final data = _map(
+      await _send(
+        'POST',
+        '/wishlist/$productId',
+        body: product != null ? {'product': product.toApiJson()} : null,
+      ),
+    );
     return data['wishlisted'] == true;
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter_application_1/core/festival/festival_theme_manager.dart';
 import 'package:flutter_application_1/widgets/address_map_picker.dart';
 import 'package:flutter_application_1/widgets/password_dialog.dart';
 import 'package:flutter/material.dart';
@@ -18,9 +19,9 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   // Same brand colors as the login page
-  static const Color navy = Color(0xFF101828);
-  static const Color blue = Color(0xFF2563EB);
-  static const Color sky = Color(0xFF38BDF8);
+  Color get navy => FestivalThemeManager.instance.currentTheme.primaryDark;
+  Color get blue => FestivalThemeManager.instance.currentTheme.accent;
+  Color get sky => FestivalThemeManager.instance.currentTheme.secondaryAccent;
   static const Color greyText = Color(0xFF667085);
 
   // Profile details: they come from MariaDB through the API.
@@ -128,12 +129,12 @@ class _ProfilePageState extends State<ProfilePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined, color: blue),
+                leading: Icon(Icons.photo_library_outlined, color: blue),
                 title: const Text("Choose from Gallery / Files"),
                 onTap: () => Navigator.pop(sheetContext, 'gallery'),
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt_outlined, color: blue),
+                leading: Icon(Icons.camera_alt_outlined, color: blue),
                 title: const Text("Take a Photo"),
                 onTap: () => Navigator.pop(sheetContext, 'camera'),
               ),
@@ -418,9 +419,9 @@ class _ProfilePageState extends State<ProfilePage> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.only(bottom: 28),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [navy, Color(0xFF1D3A8A)],
+                  colors: [navy, const Color(0xFF1D3A8A)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -463,7 +464,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       children: [
                         Container(
                           padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: sky,
                             shape: BoxShape.circle,
                           ),
@@ -557,7 +558,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         ],
                       ),
                       const SizedBox(height: 24),
-                      const Text(
+                      Text(
                         "Personal Information",
                         style: TextStyle(
                           fontSize: 16,
@@ -579,7 +580,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         address.isEmpty ? "Not added yet" : address,
                       ),
                       const SizedBox(height: 20),
-                      const Text(
+                      Text(
                         "My Account",
                         style: TextStyle(
                           fontSize: 16,
@@ -644,10 +645,10 @@ class _ProfilePageState extends State<ProfilePage> {
       color: Colors.white,
       child: Center(
         child: fullName.isEmpty
-            ? const Icon(Icons.person, size: 60, color: blue)
+            ? Icon(Icons.person, size: 60, color: blue)
             : Text(
                 fullName.trim()[0].toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 44,
                   fontWeight: FontWeight.w800,
                   color: blue,
@@ -702,7 +703,7 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: blue,
@@ -746,7 +747,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 2),
                 Text(
                   value.isEmpty ? "-" : value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: navy,
                     fontSize: 14,
@@ -776,7 +777,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         title: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w500,
             fontSize: 14,
             color: navy,

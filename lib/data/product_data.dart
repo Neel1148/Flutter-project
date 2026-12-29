@@ -1,31 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/models/product.dart';
 
-/// Sample catalog categories and electronics products for TechNova.
+/// Sample catalog categories and products for TechNova (with live DummyJSON override).
 class ProductData {
-  static const List<ProductCategory> categories = [
-    ProductCategory('Phones', Icons.smartphone, Color(0xFF2563EB)),
-    ProductCategory('Laptops', Icons.laptop_mac, Color(0xFF7C5CFF)),
-    ProductCategory('Audio', Icons.headphones, Color(0xFF0EA5E9)),
-    ProductCategory('Watches', Icons.watch, Color(0xFF10B981)),
-    ProductCategory('Gaming', Icons.sports_esports, Color(0xFFF59E0B)),
-    ProductCategory('Accessories', Icons.cable, Color(0xFFEC4899)),
+  static List<Product>? _remoteProducts;
+  static List<ProductCategory>? _remoteCategories;
+
+  static List<ProductCategory> get categories =>
+      _remoteCategories ?? _defaultCategories;
+
+  static List<Product> get products => _remoteProducts ?? _defaultProducts;
+
+  static void setProducts(List<Product> items) {
+    if (items.isEmpty) return;
+    _remoteProducts = List.unmodifiable(items);
+    final seen = <String>{};
+    final cats = <ProductCategory>[];
+    for (final p in items) {
+      if (seen.add(p.category)) {
+        final style = _categoryStyle(p.category);
+        cats.add(ProductCategory(p.category, style.$1, style.$2));
+      }
+    }
+    _remoteCategories = List.unmodifiable(cats);
+  }
+
+  static (IconData, Color) _categoryStyle(String category) {
+    switch (category.toLowerCase()) {
+      case 'beauty':
+        return (Icons.face_retouching_natural, const Color(0xFFEC4899));
+      case 'fragrances':
+        return (Icons.spa_outlined, const Color(0xFF8B5CF6));
+      case 'furniture':
+        return (Icons.chair_outlined, const Color(0xFFF59E0B));
+      case 'groceries':
+        return (Icons.local_grocery_store_outlined, const Color(0xFF10B981));
+      case 'smartphones':
+      case 'phones':
+        return (Icons.smartphone, const Color(0xFF2563EB));
+      case 'laptops':
+        return (Icons.laptop_mac, const Color(0xFF7C5CFF));
+      case 'tablets':
+        return (Icons.tablet_mac, const Color(0xFF0EA5E9));
+      case 'mobile accessories':
+      case 'accessories':
+        return (Icons.headphones, const Color(0xFFEC4899));
+      case 'mens watches':
+      case 'womens watches':
+      case 'watches':
+        return (Icons.watch, const Color(0xFF10B981));
+      default:
+        return (Icons.category_outlined, const Color(0xFF0EA5E9));
+    }
+  }
+
+  static const List<ProductCategory> _defaultCategories = [
+    ProductCategory('Smartphones', Icons.smartphone, Color(0xFF3B82F6)),
+    ProductCategory('Laptops', Icons.laptop_mac, Color(0xFF8B5CF6)),
+    ProductCategory('Accessories', Icons.headphones, Color(0xFFEC4899)),
+    ProductCategory('Tablets', Icons.tablet_mac, Color(0xFF0EA5E9)),
+    ProductCategory('Smart Watches', Icons.watch, Color(0xFF1F2937)),
   ];
 
-  static const List<Product> products = [
+  static const List<Product> _defaultProducts = [
     Product(
       id: 1,
-      name: 'iPhone 16 Pro',
+      name: 'iPhone 16',
       brand: 'Apple',
       category: 'Phones',
       price: 119900,
-      discountPercent: 8,
+      discountPercent: 40,
+      salePriceOverride: 79900,
       rating: 4.8,
       reviews: 1240,
-      imageUrl:
-          'assets/images/products/product_1.jpg',
-      description:
-          'Aerospace-grade titanium design, A18 Pro chip, 48MP Fusion camera system, and all-day battery life.',
+      imageUrl: 'assets/images/products/product_1.jpg',
+      description: 'Aerospace-grade titanium design, A18 Pro chip, 48MP Fusion camera system, and all-day battery life.',
       colors: [
         ProductColor('Desert Titanium', Color(0xFFC5A880)),
         ProductColor('Black Titanium', Color(0xFF1F2937)),
@@ -43,10 +92,8 @@ class ProductData {
       discountPercent: 12,
       rating: 4.7,
       reviews: 980,
-      imageUrl:
-          'assets/images/products/product_2.jpg',
-      description:
-          'Pro-grade 200MP camera, integrated S Pen, Dynamic AMOLED 2X display, and Galaxy AI tools.',
+      imageUrl: 'assets/images/products/product_2.jpg',
+      description: 'Pro-grade 200MP camera, integrated S Pen, Dynamic AMOLED 2X display, and Galaxy AI tools.',
       colors: [
         ProductColor('Titanium Gray', Color(0xFF6B7280)),
         ProductColor('Titanium Blue', Color(0xFF2563EB)),
@@ -63,10 +110,8 @@ class ProductData {
       discountPercent: 10,
       rating: 4.9,
       reviews: 865,
-      imageUrl:
-          'assets/images/products/product_3.jpg',
-      description:
-          'Supercharged by the M3 chip with a 13.6-inch Liquid Retina display, fanless silent design, and up to 18 hours of battery.',
+      imageUrl: 'assets/images/products/product_3.jpg',
+      description: 'Supercharged by the M3 chip with a 13.6-inch Liquid Retina display, fanless silent design, and up to 18 hours of battery.',
       colors: [
         ProductColor('Midnight', Color(0xFF1E293B)),
         ProductColor('Starlight', Color(0xFFE5DFD3)),
@@ -84,10 +129,8 @@ class ProductData {
       discountPercent: 15,
       rating: 4.7,
       reviews: 410,
-      imageUrl:
-          'assets/images/products/product_4.jpg',
-      description:
-          'Ultra-slim OLED gaming laptop powered by RTX graphics, high-refresh display, and precision CNC aluminum chassis.',
+      imageUrl: 'assets/images/products/product_4.jpg',
+      description: 'Ultra-slim OLED gaming laptop powered by RTX graphics, high-refresh display, and precision CNC aluminum chassis.',
       colors: [
         ProductColor('Eclipse Gray', Color(0xFF374151)),
         ProductColor('Platinum White', Color(0xFFE5E7EB)),
@@ -103,10 +146,8 @@ class ProductData {
       discountPercent: 25,
       rating: 4.8,
       reviews: 2150,
-      imageUrl:
-          'assets/images/products/product_5.jpg',
-      description:
-          'Industry-leading noise cancellation with 8 microphones, crystal-clear hands-free calling, and 30-hour battery.',
+      imageUrl: 'assets/images/products/product_5.jpg',
+      description: 'Industry-leading noise cancellation with 8 microphones, crystal-clear hands-free calling, and 30-hour battery.',
       colors: [
         ProductColor('Matte Black', Color(0xFF111827)),
         ProductColor('Silver', Color(0xFFD1D5DB)),
@@ -120,17 +161,15 @@ class ProductData {
       name: 'AirPods Pro 2',
       brand: 'Apple',
       category: 'Audio',
-      price: 24900,
-      discountPercent: 16,
+      price: 38900,
+      discountPercent: 35,
+      salePriceOverride: 24999,
       rating: 4.8,
       reviews: 3120,
-      imageUrl:
-          'assets/images/products/product_6.jpg',
-      description:
-          'H2 chip audio processing, Adaptive Transparency, Personalized Spatial Audio, and MagSafe USB-C charging case.',
-      colors: [
-        ProductColor('White', Color(0xFFF9FAFB)),
-      ],
+      imageUrl: 'assets/images/products/product_6.jpg',
+      description: 'H2 chip audio processing, Adaptive Transparency, Personalized Spatial Audio, and MagSafe USB-C charging case.',
+      colors: [ProductColor('White', Color(0xFFF9FAFB))],
+      isFeatured: true,
       isBestSeller: true,
     ),
     Product(
@@ -142,10 +181,8 @@ class ProductData {
       discountPercent: 10,
       rating: 4.6,
       reviews: 640,
-      imageUrl:
-          'assets/images/products/product_7.jpg',
-      description:
-          'Thinnest Apple Watch ever with a wide-angle OLED display, sleep & workout tracking, and fast charging.',
+      imageUrl: 'assets/images/products/product_7.jpg',
+      description: 'Thinnest Apple Watch ever with a wide-angle OLED display, sleep & workout tracking, and fast charging.',
       colors: [
         ProductColor('Jet Black', Color(0xFF0F172A)),
         ProductColor('Rose Gold', Color(0xFFE0AFA0)),
@@ -162,10 +199,8 @@ class ProductData {
       discountPercent: 20,
       rating: 4.7,
       reviews: 1580,
-      imageUrl:
-          'assets/images/products/product_8.jpg',
-      description:
-          'Immersive haptic feedback, adaptive triggers, built-in microphone, and ergonomic two-tone design.',
+      imageUrl: 'assets/images/products/product_8.jpg',
+      description: 'Immersive haptic feedback, adaptive triggers, built-in microphone, and ergonomic two-tone design.',
       colors: [
         ProductColor('Cosmic White', Color(0xFFF3F4F6)),
         ProductColor('Midnight Black', Color(0xFF1F2937)),
@@ -182,10 +217,8 @@ class ProductData {
       discountPercent: 30,
       rating: 4.7,
       reviews: 530,
-      imageUrl:
-          'assets/images/products/product_9.jpg',
-      description:
-          '75% wireless mechanical keyboard with QMK/VIA support, hot-swappable switches, and PBT keycaps.',
+      imageUrl: 'assets/images/products/product_9.jpg',
+      description: '75% wireless mechanical keyboard with QMK/VIA support, hot-swappable switches, and PBT keycaps.',
       colors: [
         ProductColor('Carbon Black', Color(0xFF1F2937)),
         ProductColor('Retro Gray', Color(0xFF9CA3AF)),
@@ -200,10 +233,8 @@ class ProductData {
       discountPercent: 40,
       rating: 4.6,
       reviews: 890,
-      imageUrl:
-          'assets/images/products/product_10.jpg',
-      description:
-          'Compact 3-port USB-C GaN charger capable of fast-charging laptops, tablets, and phones simultaneously.',
+      imageUrl: 'assets/images/products/product_10.jpg',
+      description: 'Compact 3-port USB-C GaN charger capable of fast-charging laptops, tablets, and phones simultaneously.',
       colors: [
         ProductColor('Graphite', Color(0xFF374151)),
         ProductColor('Frost White', Color(0xFFF9FAFB)),
@@ -218,10 +249,8 @@ class ProductData {
       discountPercent: 10,
       rating: 4.7,
       reviews: 720,
-      imageUrl:
-          'assets/images/products/product_11.jpg',
-      description:
-          'Tensor G4 chip, triple pro camera with Super Res Zoom, Super Actua LTPO OLED display, and Gemini AI built in.',
+      imageUrl: 'assets/images/products/product_11.jpg',
+      description: 'Tensor G4 chip, triple pro camera with Super Res Zoom, Super Actua LTPO OLED display, and Gemini AI built in.',
       colors: [
         ProductColor('Obsidian', Color(0xFF1F2937)),
         ProductColor('Hazel', Color(0xFF6B7280)),
@@ -238,10 +267,8 @@ class ProductData {
       discountPercent: 14,
       rating: 4.6,
       reviews: 615,
-      imageUrl:
-          'assets/images/products/product_12.jpg',
-      description:
-          'Snapdragon flagship performance, 100W SuperVOOC fast charging, Hasselblad tuned triple camera, and 120Hz AMOLED.',
+      imageUrl: 'assets/images/products/product_12.jpg',
+      description: 'Snapdragon flagship performance, 100W SuperVOOC fast charging, Hasselblad tuned triple camera, and 120Hz AMOLED.',
       colors: [
         ProductColor('Midnight Ocean', Color(0xFF1E3A8A)),
         ProductColor('Arctic Dawn', Color(0xFFE5E7EB)),
@@ -257,13 +284,9 @@ class ProductData {
       discountPercent: 12,
       rating: 4.8,
       reviews: 510,
-      imageUrl:
-          'assets/images/products/product_13.jpg',
-      description:
-          'Ultralight carbon-fiber business laptop with 14-inch anti-glare display, legendary keyboard, and all-day battery.',
-      colors: [
-        ProductColor('Deep Black', Color(0xFF111827)),
-      ],
+      imageUrl: 'assets/images/products/product_13.jpg',
+      description: 'Ultralight carbon-fiber business laptop with 14-inch anti-glare display, legendary keyboard, and all-day battery.',
+      colors: [ProductColor('Deep Black', Color(0xFF111827))],
       isFeatured: true,
     ),
     Product(
@@ -275,10 +298,8 @@ class ProductData {
       discountPercent: 25,
       rating: 4.7,
       reviews: 1890,
-      imageUrl:
-          'assets/images/products/product_14.jpg',
-      description:
-          'Portable IP67 waterproof Bluetooth speaker with 2-way speaker system, punchy bass, and 12 hours of playtime.',
+      imageUrl: 'assets/images/products/product_14.jpg',
+      description: 'Portable IP67 waterproof Bluetooth speaker with 2-way speaker system, punchy bass, and 12 hours of playtime.',
       colors: [
         ProductColor('Squad Black', Color(0xFF1F2937)),
         ProductColor('Ocean Blue', Color(0xFF2563EB)),
@@ -295,10 +316,8 @@ class ProductData {
       discountPercent: 15,
       rating: 4.6,
       reviews: 495,
-      imageUrl:
-          'assets/images/products/product_15.jpg',
-      description:
-          'Sapphire crystal glass, dual-frequency GPS, BioActive health sensor, and Galaxy AI wellness insights.',
+      imageUrl: 'assets/images/products/product_15.jpg',
+      description: 'Sapphire crystal glass, dual-frequency GPS, BioActive health sensor, and Galaxy AI wellness insights.',
       colors: [
         ProductColor('Green', Color(0xFF065F46)),
         ProductColor('Cream', Color(0xFFE5DFD3)),
@@ -313,10 +332,8 @@ class ProductData {
       discountPercent: 8,
       rating: 4.9,
       reviews: 320,
-      imageUrl:
-          'assets/images/products/product_16.jpg',
-      description:
-          'Rugged multisport GPS smartwatch with titanium bezel, built-in LED flashlight, offline topo maps, and 16-day battery.',
+      imageUrl: 'assets/images/products/product_16.jpg',
+      description: 'Rugged multisport GPS smartwatch with titanium bezel, built-in LED flashlight, offline topo maps, and 16-day battery.',
       colors: [
         ProductColor('Carbon Gray', Color(0xFF374151)),
         ProductColor('Solar Orange', Color(0xFFF59E0B)),
@@ -332,10 +349,8 @@ class ProductData {
       discountPercent: 22,
       rating: 4.8,
       reviews: 1120,
-      imageUrl:
-          'assets/images/products/product_17.jpg',
-      description:
-          'Ultra-lightweight 60g wireless esports mouse with HERO 2 32K sensor, LIGHTSPEED wireless, and zero-additive PTFE feet.',
+      imageUrl: 'assets/images/products/product_17.jpg',
+      description: 'Ultra-lightweight 60g wireless esports mouse with HERO 2 32K sensor, LIGHTSPEED wireless, and zero-additive PTFE feet.',
       colors: [
         ProductColor('Black', Color(0xFF111827)),
         ProductColor('White', Color(0xFFF9FAFB)),
@@ -352,10 +367,8 @@ class ProductData {
       discountPercent: 30,
       rating: 4.5,
       reviews: 740,
-      imageUrl:
-          'assets/images/products/product_18.jpg',
-      description:
-          '15W Qi2 magnetic wireless power bank with foldable kickstand and 20W USB-C PD fast-charging port.',
+      imageUrl: 'assets/images/products/product_18.jpg',
+      description: '15W Qi2 magnetic wireless power bank with foldable kickstand and 20W USB-C PD fast-charging port.',
       colors: [
         ProductColor('Space Black', Color(0xFF1F2937)),
         ProductColor('Cloud White', Color(0xFFF3F4F6)),
@@ -370,10 +383,8 @@ class ProductData {
       discountPercent: 10,
       rating: 4.7,
       reviews: 430,
-      imageUrl:
-          'assets/images/products/product_19.jpg',
-      description:
-          'Leica quad-camera flagship with 200MP periscope telephoto, Snapdragon 8 Elite, and 90W HyperCharge.',
+      imageUrl: 'assets/images/products/product_19.jpg',
+      description: 'Leica quad-camera flagship with 200MP periscope telephoto, Snapdragon 8 Elite, and 90W HyperCharge.',
       colors: [
         ProductColor('Classic Black', Color(0xFF111827)),
         ProductColor('Silver Chrome', Color(0xFFD1D5DB)),
@@ -389,10 +400,8 @@ class ProductData {
       discountPercent: 12,
       rating: 4.7,
       reviews: 390,
-      imageUrl:
-          'assets/images/products/product_20.jpg',
-      description:
-          'CNC machined aluminum ultrabook with 3.2K OLED InfinityEdge touch display and Intel Core Ultra performance.',
+      imageUrl: 'assets/images/products/product_20.jpg',
+      description: 'CNC machined aluminum ultrabook with 3.2K OLED InfinityEdge touch display and Intel Core Ultra performance.',
       colors: [
         ProductColor('Platinum', Color(0xFFE5E7EB)),
         ProductColor('Graphite', Color(0xFF374151)),
@@ -408,10 +417,8 @@ class ProductData {
       discountPercent: 15,
       rating: 4.6,
       reviews: 520,
-      imageUrl:
-          'assets/images/products/product_21.jpg',
-      description:
-          '2-in-1 convertible laptop with 2.8K OLED touchscreen, rechargeable tilt pen, and Bang & Olufsen quad speakers.',
+      imageUrl: 'assets/images/products/product_21.jpg',
+      description: '2-in-1 convertible laptop with 2.8K OLED touchscreen, rechargeable tilt pen, and Bang & Olufsen quad speakers.',
       colors: [
         ProductColor('Nightfall Black', Color(0xFF0F172A)),
         ProductColor('Slate Blue', Color(0xFF334155)),
@@ -427,10 +434,8 @@ class ProductData {
       discountPercent: 18,
       rating: 4.8,
       reviews: 1410,
-      imageUrl:
-          'assets/images/products/product_22.jpg',
-      description:
-          'World-class spatialized audio and custom-tuned noise cancellation with plush leatherette ear cushions.',
+      imageUrl: 'assets/images/products/product_22.jpg',
+      description: 'World-class spatialized audio and custom-tuned noise cancellation with plush leatherette ear cushions.',
       colors: [
         ProductColor('Black', Color(0xFF111827)),
         ProductColor('White Smoke', Color(0xFFE5E7EB)),
@@ -447,10 +452,8 @@ class ProductData {
       discountPercent: 25,
       rating: 4.5,
       reviews: 940,
-      imageUrl:
-          'assets/images/products/product_23.jpg',
-      description:
-          'Iconic transparent design with 45dB smart active noise cancellation, Hi-Res LDAC audio, and 42.5-hour battery.',
+      imageUrl: 'assets/images/products/product_23.jpg',
+      description: 'Iconic transparent design with 45dB smart active noise cancellation, Hi-Res LDAC audio, and 42.5-hour battery.',
       colors: [
         ProductColor('Yellow', Color(0xFFFACC15)),
         ProductColor('Black', Color(0xFF1F2937)),
@@ -467,10 +470,8 @@ class ProductData {
       discountPercent: 20,
       rating: 4.5,
       reviews: 670,
-      imageUrl:
-          'assets/images/products/product_24.jpg',
-      description:
-          '1.43-inch AMOLED smartwatch with dual-band GPS, Bluetooth calling, 150+ sports modes, and 14-day battery.',
+      imageUrl: 'assets/images/products/product_24.jpg',
+      description: '1.43-inch AMOLED smartwatch with dual-band GPS, Bluetooth calling, 150+ sports modes, and 14-day battery.',
       colors: [
         ProductColor('Superspeed Black', Color(0xFF111827)),
         ProductColor('Racetrack Grey', Color(0xFF6B7280)),
@@ -485,10 +486,8 @@ class ProductData {
       discountPercent: 16,
       rating: 4.7,
       reviews: 830,
-      imageUrl:
-          'assets/images/products/product_25.jpg',
-      description:
-          'Pro-grade wireless esports headset with TriForce Titanium 50mm drivers, HyperClear super wideband mic, and 70-hour battery.',
+      imageUrl: 'assets/images/products/product_25.jpg',
+      description: 'Pro-grade wireless esports headset with TriForce Titanium 50mm drivers, HyperClear super wideband mic, and 70-hour battery.',
       colors: [
         ProductColor('Black', Color(0xFF111827)),
         ProductColor('White', Color(0xFFF9FAFB)),
@@ -504,10 +503,8 @@ class ProductData {
       discountPercent: 28,
       rating: 4.8,
       reviews: 2340,
-      imageUrl:
-          'assets/images/products/product_26.jpg',
-      description:
-          'Rugged IP65 water- and dust-resistant portable NVMe SSD delivering up to 1050MB/s read speeds over USB-C.',
+      imageUrl: 'assets/images/products/product_26.jpg',
+      description: 'Rugged IP65 water- and dust-resistant portable NVMe SSD delivering up to 1050MB/s read speeds over USB-C.',
       colors: [
         ProductColor('Monterey', Color(0xFF1F2937)),
         ProductColor('Sky Blue', Color(0xFF0EA5E9)),
@@ -515,8 +512,20 @@ class ProductData {
     ),
   ];
 
-  static List<Product> get featured =>
-      products.where((p) => p.isFeatured).toList();
+  static List<Product> get featured {
+    final list = products.where((p) => p.isFeatured).toList();
+    // Ensure iPhone 16 (id 1) and AirPods Pro 2 (id 6) lead Featured Products.
+    const priorityIds = [1, 6];
+    list.sort((a, b) {
+      final ai = priorityIds.indexOf(a.id);
+      final bi = priorityIds.indexOf(b.id);
+      if (ai != -1 && bi != -1) return ai.compareTo(bi);
+      if (ai != -1) return -1;
+      if (bi != -1) return 1;
+      return 0;
+    });
+    return list;
+  }
 
   static List<Product> get specialOffers =>
       products.where((p) => p.hasDiscount).toList();
@@ -524,6 +533,22 @@ class ProductData {
   static List<Product> get bestSellers =>
       products.where((p) => p.isBestSeller).toList();
 
+  static bool matchesCategory(Product product, String selectedCategory) {
+    final cat = product.category.toLowerCase();
+    switch (selectedCategory.toLowerCase()) {
+      case 'smartphones':
+      case 'phones':
+        return cat == 'phones' || cat == 'smartphones';
+      case 'accessories':
+        return cat == 'accessories' || cat == 'audio';
+      case 'smart watches':
+      case 'watches':
+        return cat == 'watches' || cat == 'smart watches' || cat == 'mens watches' || cat == 'womens watches';
+      default:
+        return cat == selectedCategory.toLowerCase();
+    }
+  }
+
   static List<Product> byCategory(String category) =>
-      products.where((p) => p.category == category).toList();
+      products.where((p) => matchesCategory(p, category)).toList();
 }

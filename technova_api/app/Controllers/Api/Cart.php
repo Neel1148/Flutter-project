@@ -15,11 +15,12 @@ class Cart extends BaseApi
     /** POST /api/cart  { product_id, quantity }  -> adds to the existing quantity */
     public function add()
     {
-        $data = $this->input();
-        $pid  = (int) ($data['product_id'] ?? 0);
-        $qty  = max(1, (int) ($data['quantity'] ?? 1));
+        $data        = $this->input();
+        $pid         = (int) ($data['product_id'] ?? 0);
+        $qty         = max(1, (int) ($data['quantity'] ?? 1));
+        $productData = is_array($data['product'] ?? null) ? $data['product'] : null;
 
-        if (! (new ProductModel())->find($pid)) {
+        if (! (new ProductModel())->ensureProductExists($pid, $productData)) {
             return $this->error('Product not found', 404);
         }
 
@@ -38,15 +39,17 @@ class Cart extends BaseApi
     /** PUT /api/cart/5  { quantity }  -> sets the quantity (0 or less removes the item) */
     public function update(int $productId)
     {
-        $qty = (int) ($this->input()['quantity'] ?? 0);
-        $db  = db_connect();
+        $data        = $this->input();
+        $qty         = (int) ($data['quantity'] ?? 0);
+        $productData = is_array($data['product'] ?? null) ? $data['product'] : null;
+        $db          = db_connect();
 
         if ($qty <= 0) {
             $db->table('cart_items')->where(['user_id' => $this->userId(), 'product_id' => $productId])->delete();
             return $this->success($this->payload(), 'Removed from cart');
         }
 
-        if (! (new ProductModel())->find($productId)) {
+        if (! (new ProductModel())->ensureProductExists($productId, $productData)) {
             return $this->error('Product not found', 404);
         }
 
